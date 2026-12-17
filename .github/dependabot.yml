@@ -1,6 +1,8 @@
 version: 2
 updates:
   - package-ecosystem: "github-actions"
+    assignees:
+      - "ivan-magda"
     directory: "/"
     schedule:
       interval: "weekly"
@@ -14,6 +16,8 @@ updates:
         patterns: ["*"]
 
   - package-ecosystem: "swift"
+    assignees:
+      - "ivan-magda"
     directory: "/"
     schedule:
       interval: "weekly"
