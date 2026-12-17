@@ -4,8 +4,28 @@ updates:
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 21
+    groups:
+      actions:
+        patterns: ["*"]
+      actions-security:
+        applies-to: "security-updates"
+        patterns: ["*"]
 
   - package-ecosystem: "swift"
     directory: "/"
     schedule:
       interval: "weekly"
+    cooldown:
+      default-days: 21
+      semver-major-days: 30
+      semver-minor-days: 21
+      semver-patch-days: 14
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+      security:
+        applies-to: "security-updates"
+        patterns: ["*"]
