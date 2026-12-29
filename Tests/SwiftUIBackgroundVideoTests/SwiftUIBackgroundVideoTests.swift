@@ -97,19 +97,24 @@ struct PlayerBehaviorTests {
         }
     }
 
-    @Test("Cancelling a pending load never reports a failure")
-    func cancelledLoadDoesNotSetFailedState() async {
+    @Test("Cleanup allows the same or a different resource to load again", arguments: ["MissingFirst", "MissingSecond"])
+    func restartAfterCancellation(resource: String) async {
         let view = BackgroundVideoUIView()
-        let states = await observeLoad(on: view) {
-            view.prepareAndPlayVideo(with: "NonExistent", ofType: "mp4")
-            #expect(view.playerState == .loading)
+        let cancelled = await observeLoad(on: view) {
+            view.prepareAndPlayVideo(with: "MissingFirst", ofType: "mp4")
             view.cleanupPlayer()
         }
+        #expect(cancelled == [.loading, .idle])
 
-        #expect(states.first == .loading)
-        for case .failed(let error) in states {
-            Issue.record("Cancelled load reported \(error)")
+        let restarted = await observeLoad(on: view) {
+            view.prepareAndPlayVideo(with: resource, ofType: "mp4")
         }
+        #expect(restarted == [.loading, .failed(VideoPlayerError.resourceNotFound)])
+        guard case .failed(let error) = view.playerState else {
+            Issue.record("Expected a failed load, got \(view.playerState)")
+            return
+        }
+        #expect(error as? VideoPlayerError == .resourceNotFound)
     }
 
     @Test("A pending load does not retain a discarded view")

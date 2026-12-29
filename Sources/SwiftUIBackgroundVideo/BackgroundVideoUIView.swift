@@ -167,17 +167,23 @@ public final class BackgroundVideoUIView: UIView {
 
     // MARK: - Public API
 
-    /// Stops playback and releases all player resources.
+    /// Cancels pending loads, releases the player, and returns the view to idle.
     ///
-    /// Call this method when you no longer need video playback to free
-    /// memory and system resources. This method:
-    /// - Cancels any in-progress asset loading
-    /// - Pauses and releases the player
-    /// - Removes the player layer from the view hierarchy
-    ///
-    /// After calling this method, you can start playback again by calling
-    /// ``prepareAndPlayVideo(with:ofType:)``.
+    /// Call ``prepareAndPlayVideo(with:ofType:bundle:)`` to restart playback
+    /// with the same or a different resource.
     func cleanupPlayer() {
+        releasePlayer()
+        clearCurrentResource()
+        playerState = .idle
+    }
+
+    private func clearCurrentResource() {
+        currentResourceName = nil
+        currentResourceType = nil
+        currentBundle = nil
+    }
+
+    private func releasePlayer() {
         loadAssetTask?.cancel()
         loadAssetTask = nil
 
@@ -218,12 +224,10 @@ public final class BackgroundVideoUIView: UIView {
             return play()
         }
 
-        playerState = .loading
+        releasePlayer()
         currentResourceName = resourceName
         currentResourceType = type
         currentBundle = bundle
-
-        cleanupPlayer()
 
         loadAssetTask = Task { [weak self] in
             guard let self else {
@@ -245,12 +249,16 @@ public final class BackgroundVideoUIView: UIView {
             } catch is CancellationError {
                 return
             } catch {
-                self.currentResourceName = nil
-                self.currentResourceType = nil
-                self.currentBundle = nil
+                guard !Task.isCancelled else {
+                    return
+                }
+                self.clearCurrentResource()
                 self.playerState = .failed(error)
             }
         }
+
+        // A loading callback can synchronously cancel the task.
+        playerState = .loading
     }
 
     /// Loads a video asset, using a cached version if available.
