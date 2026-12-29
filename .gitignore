@@ -65,8 +65,7 @@ fastlane/test_output
 .derivedData/
 docs/
 
-# Demo - ignore everything except GIFs
-demo/*
-!demo/*.gif
+# Local demo app and recordings
+/demo/
 
 .DS_Store
